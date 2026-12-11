@@ -166,6 +166,16 @@ class Handler(BaseHTTPRequestHandler):
                 return self.error(401, 'Din plats finns inte kvar. Anslut igen.')
             elif d.get('rev') != ROOM['rev']:
                 return self.send(409, view(i) | {'error':'Bordet har uppdaterats. Försök igen om det är din tur.'})
+            elif d.get('move') == 'reset' and ROOM['phase'] in ('play','result'):
+                now = monotonic()
+                rest = [player(p['name']) | dict(key=p['key'])
+                        for p in ROOM['players']
+                        if p['key'] == key or now-SEEN.get(p['key'], -1e9)<18]
+                rev = ROOM['rev'] + 1
+                ROOM.clear()
+                ROOM.update(game(), rev=rev, players=rest)
+                i = self.seat(key)
+                save()
             elif d.get('move') == 'leave' and ROOM['phase'] in ('lobby','won'):
                 if ROOM['phase'] == 'won':
                     rev = ROOM['rev'] + 1

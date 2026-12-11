@@ -97,8 +97,24 @@ function renderSeat(p,i,s) {
   seat.append(top,line,cards,chips);
   return seat;
 }
+function renderStandings(s) {
+  const members=s.players.map((p,i)=>({name:p.name,score:p.score,i})).sort((a,b)=>b.score-a.score);
+  const title=$('winner');
+  title.textContent=s.players[s.winner].name+' vinner!';
+  let rank=0;
+  const list=$('standings');
+  const top=list.scrollTop;
+  list.replaceChildren(...members.map((m,i)=>{
+    if(i===0 || m.score!==members[i-1].score) rank=i+1;
+    const li=node('li','rank-row'+(m.i===s.winner?' rank-winner':'')+(m.i===s.me?' rank-me':''));
+    li.append(node('span','rank-number',rank),node('span','rank-name',m.name+(m.i===s.me?' · Du':'')),node('span','rank-score',m.score));
+    return li;
+  }));
+  list.scrollTop=top;
+}
 function render(s) {
   if (state && s.rev<state.rev) return;
+  const showFinal=s.phase==='won',wasFinal=state?.phase==='won';
   if (!state || s.round!==state.round) lastCards = new Map(s.players.map((_,i)=>[i,[]]));
   state=s;
   $('gate').hidden=true;
@@ -107,12 +123,18 @@ function render(s) {
   if(key===displayKey) return;
   displayKey=key;
   $('stage').textContent=s.phase==='lobby'?'DET PRIVATA BORDET':s.phase==='won'?'SPELET ÄR AVGJORT':s.phase==='result'?'RUNDAN ÄR KLAR':'SPELET ÄR IGÅNG';
-  $('round').textContent=s.phase==='lobby'?'Spelbordet':'Runda '+s.round;
+  $('round').textContent=showFinal?'Slutställning':s.phase==='lobby'?'Spelbordet':'Runda '+s.round;
+  $('final').hidden=!showFinal;
+  for(const id of ['seats','my-seat','history']) $(id).hidden=showFinal;
+  $('table').classList.toggle('show-final',showFinal);
   const indexes=s.players.map((_,i)=>i).filter(i=>i!==s.me);
   const seats=$('seats');
   seats.dataset.size=indexes.length>=7?'crowd':indexes.length>=4?'compact':'normal';
   const nextSeatKey=JSON.stringify([s.round,s.turn,s.pending?.actor,s.phase,s.seven,s.me,s.players]);
-  if(nextSeatKey!==seatKey){
+  if(showFinal && nextSeatKey!==seatKey){
+    seatKey=nextSeatKey;
+    renderStandings(s);
+  } else if(!showFinal && nextSeatKey!==seatKey){
     seatKey=nextSeatKey;
     const pos=seats.scrollTop;
     seats.replaceChildren(...indexes.map(i=>renderSeat(s.players[i],i,s)));
@@ -122,6 +144,9 @@ function render(s) {
   const c=$('controls'), notice=$('notice');
   c.replaceChildren();
   $('console').classList.toggle('special',!!s.pending||s.phase==='won');
+  $('reset').hidden=!['play','result'].includes(s.phase);
+  $('reset').disabled=busy||!connected;
+  if($('reset').hidden && $('reset-dialog').open) $('reset-dialog').close('cancel');
   $('leave').hidden=!['lobby','won'].includes(s.phase);
   $('leave').disabled=busy||!connected;
   const p=s.players[s.me], disabled=busy||!connected;
@@ -133,9 +158,7 @@ function render(s) {
     sub=s.players.length<min?'Minst '+min+' spelare behövs. Dela spelkoden med de andra.':'Starta när alla som vill spela är här.';
     if(s.players.length>=min) move('Starta spelet','primary','start');
   } else if(s.phase==='won') {
-    title=s.players[s.winner].name+' vinner!';
-    sub=s.players[s.winner].score+' poäng totalt.';
-    move('Spela igen','primary','new');
+    move('Starta nytt spel','primary','new');
   } else if(s.phase==='result') {
     title=s.seven===null?'Rundan är slut':s.players[s.seven].name+' fick sju olika!';
     sub='Du fick '+p.earned+' poäng den här rundan.';
@@ -173,7 +196,9 @@ function render(s) {
     sub=p.status==='bust'?'Du sprack den här rundan.':p.status==='frozen'||p.status==='banked'?'Dina poäng är säkrade.':'Det blir din tur snart.';
   }
   if(!connected) sub='Ansluter igen. Din plats och spelet sparas.';
+  notice.hidden=showFinal && connected;
   notice.replaceChildren(node('h2','',title),node('p','',sub));
+  if(showFinal&&!wasFinal) $('winner').focus({preventScroll:true});
   $('log').replaceChildren(...[...s.log].reverse().map(t=>node('li','',t)));
 }
 function gate(message) {
@@ -228,6 +253,14 @@ $('join').addEventListener('submit',async e=>{
     net(true);error('');render(data);schedule();
   } catch {error('Ingen kontakt med spelbordet. Försök igen.');}
   finally {busy=false;b.disabled=false;if(state)render(state);}
+});
+$('reset').addEventListener('click',()=>{
+  const dialog=$('reset-dialog');
+  dialog.returnValue='cancel';
+  dialog.showModal();
+});
+$('reset-dialog').addEventListener('close',()=>{
+  if($('reset-dialog').returnValue==='reset') sendMove('reset');
 });
 $('leave').addEventListener('click',()=>sendMove('leave'));
 $('name').value=localStorage.getItem(lastName)||'';
