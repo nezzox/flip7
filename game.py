@@ -1,5 +1,7 @@
-"""Server-authoritative rules for a three-seat push-your-luck game."""
+"""Server-authoritative rules for a multiplayer push-your-luck game."""
 from random import SystemRandom
+
+MIN_PLAYERS, MAX_PLAYERS = 3, 18
 
 SHUFFLE = SystemRandom().shuffle
 ACTIONS = {'freeze': 'Frys', 'three': 'Dra tre', 'chance': 'Andra chansen'}
@@ -155,7 +157,7 @@ def action(g, i, move, target=None):
         for p in g['players']:
             p.update(player(p['name']))
         begin(g)
-    elif move == 'start' and g['phase'] == 'lobby' and len(g['players']) == 3:
+    elif move == 'start' and g['phase'] == 'lobby' and MIN_PLAYERS <= len(g['players']) <= MAX_PLAYERS:
         begin(g)
     elif move == 'next' and g['phase'] == 'result':
         begin(g)

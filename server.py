@@ -1,4 +1,4 @@
-"""One private three-seat table, with a persistent authoritative game."""
+"""One private multiplayer table, with a persistent authoritative game."""
 import hashlib
 import hmac
 import json
@@ -11,7 +11,7 @@ from pathlib import Path
 from threading import RLock
 from time import monotonic
 from urllib.parse import urlsplit
-from game import action, can_bank, game, player, points
+from game import MIN_PLAYERS, MAX_PLAYERS, action, can_bank, game, player, points
 
 BASE = Path(__file__).parent
 FILES = {'/': ('index.html', 'text/html'), '/app.js': ('app.js', 'text/javascript'),
@@ -36,7 +36,7 @@ def save():
 def view(i):
     g = ROOM
     return {k:g[k] for k in ('phase','turn','round','dealer','pending','seven','winner','log','rev')} | dict(
-        me=i, players=[{k:p[k] for k in ('name','score','numbers','modifiers','chance','status','earned','duplicate')}
+        me=i, minPlayers=MIN_PLAYERS, maxPlayers=MAX_PLAYERS, players=[{k:p[k] for k in ('name','score','numbers','modifiers','chance','status','earned','duplicate')}
                        | dict(points=points(p), bank=can_bank(p),
                               online=monotonic()-SEEN.get(p['key'], -1e9)<18)
                        for p in g['players']])
@@ -148,7 +148,7 @@ class Handler(BaseHTTPRequestHandler):
                             ROOM['players'] = keep
                             ROOM['rev'] += 1
                             save()
-                    if ROOM['phase'] != 'lobby' or len(ROOM['players']) >= 3:
+                    if ROOM['phase'] != 'lobby' or len(ROOM['players']) >= MAX_PLAYERS:
                         return self.error(409, 'Bordet är fullt eller spelet har redan börjat.')
                     raw = d.get('name')
                     if not isinstance(raw, str) or not 1 <= len(raw.strip()) <= 18:

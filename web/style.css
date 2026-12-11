@@ -74,3 +74,56 @@ ol{margin:0;padding:0 0 8px 19px}li{padding-block:3px}
 .track .p8{width:80%}
 .track .p9{width:90%}
 .track .p10{width:100%}
+
+/* The board uses the available viewport; only opponents can scroll. */
+.shell:has(#table:not([hidden])){height:100vh;height:100dvh;display:flex;flex-direction:column;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+.shell:has(#table:not([hidden])) main{flex:1;min-height:0;display:flex;flex-direction:column}
+.mast{flex:none}
+#table{display:flex;flex-direction:column;flex:1;min-height:0;gap:8px;position:relative}
+.roundbar{flex:none;padding-bottom:2px}
+.seats{flex:1;min-height:0;align-content:start;grid-auto-rows:max-content;overflow-y:auto;overscroll-behavior:contain;container-type:size;scrollbar-width:thin;scrollbar-color:#55627b transparent}
+#my-seat{flex:none}
+#my-seat .seat{min-height:110px}
+#my-seat .seat:only-child{width:100%}
+.console{position:relative;bottom:auto;margin-top:0;flex:none}
+.history{position:relative;margin-top:0;flex:none}
+.history[open] ol{position:absolute;z-index:6;left:0;right:0;bottom:100%;margin-bottom:5px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:7px 10px 7px 26px;max-height:min(35vh,230px);overflow:auto;box-shadow:0 6px 22px #111522bb}
+#leave{align-self:flex-start;flex:none}
+.seats .seat{padding:7px 9px}
+.seats .seat-top{min-height:29px}
+.seats .avatar{width:24px;height:24px;font-size:11px}
+.seats .score b{font-size:15px}
+.seats .cards{margin-top:4px;min-height:0}
+.seats .card{height:clamp(23px,calc(50cqh - 48px),38px);font-size:clamp(15px,4.7vw,21px)}
+.seats[data-size=compact],.seats[data-size=crowd]{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.seats[data-size=compact] .seat,.seats[data-size=crowd] .seat{padding:5px 6px}
+.seats[data-size=compact] .card,.seats[data-size=crowd] .card{height:clamp(20px,calc(25cqh - 35px),29px);font-size:clamp(11px,3vw,16px)}
+.seats[data-size=compact] .cards,.seats[data-size=crowd] .cards{gap:2px}
+.seats[data-size=compact] .name,.seats[data-size=crowd] .name{font-size:12px}
+.seats[data-size=compact] .seat-id,.seats[data-size=crowd] .seat-id{gap:4px}
+.seats[data-size=compact] .score,.seats[data-size=crowd] .score{gap:3px}
+.seats[data-size=compact] .score div,.seats[data-size=crowd] .score div{min-width:0}
+.seats[data-size=compact] .score div+div,.seats[data-size=crowd] .score div+div{padding-left:3px}
+.seats[data-size=compact] .score small,.seats[data-size=crowd] .score small{font-size:7px;letter-spacing:0}
+.seats[data-size=crowd] .avatar{display:none}
+.seats[data-size=crowd] .state{max-width:70px;font-size:9px;overflow:hidden;text-overflow:ellipsis}
+.seats[data-size=crowd] .card{height:clamp(19px,calc(14cqh - 32px),25px)}
+.target-picker{min-width:0;flex:1.35;min-height:49px;border:1px solid #6c648a;border-radius:10px;background:#29334b;color:var(--ink);font:inherit;font-size:16px;padding:8px}
+.card:not(.empty){background-image:linear-gradient(145deg,#fff5 0%,transparent 42%,#30284c1a 100%),repeating-linear-gradient(45deg,transparent 0 7px,#fff2 8px,transparent 10px 17px);box-shadow:0 3px 0 #0005,inset 0 0 0 2px #fff3,inset 0 0 0 3px #20293f21;text-shadow:0 1px 0 #fff7}
+.card:not(.empty)::before,.card:not(.empty)::after{width:4px;height:4px;border-radius:1px;transform:rotate(45deg);opacity:.64}
+.card:not(.empty)::before{top:6px;left:6px}.card:not(.empty)::after{bottom:6px;right:6px}
+.seats[data-size=compact] .card::before,.seats[data-size=compact] .card::after,.seats[data-size=crowd] .card::before,.seats[data-size=crowd] .card::after{display:none}
+@media (max-height:640px){
+  #table{gap:5px}.roundbar{padding-top:7px}.roundbar h1{font-size:23px}
+  #my-seat .seat{min-height:0;padding:5px 8px}#my-seat .cards{min-height:0;margin-top:4px}
+  #my-seat .card{height:clamp(28px,6.6vh,42px)}
+  .console{padding:7px 8px}.console h2{font-size:15px}#controls{margin-top:6px}
+  #controls button,.target-picker{min-height:44px}
+}
+.seats[data-size=crowd]{gap:3px}
+.seats[data-size=crowd] .seat{padding:3px 4px}
+.seats[data-size=crowd] .seat-top{min-height:23px}
+.seats[data-size=crowd] .track{display:none}
+.seats[data-size=crowd] .state{margin-top:1px}
+.seats[data-size=crowd] .cards{margin-top:2px}
+.seats[data-size=crowd] .card{height:clamp(19px,calc(11cqh - 34px),23px)}

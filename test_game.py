@@ -85,6 +85,17 @@ class GameTest(unittest.TestCase):
         self.assertEqual(g['phase'],'result')
         self.assertEqual(g['players'][0]['earned'],8)
 
+    def test_lobby_starts_with_three_or_eighteen(self):
+        for size in (2, 3, 5, 18, 19):
+            g=game()
+            g['players']=[player('Test '+str(i)) for i in range(size)]
+            with patch('game.deck',return_value=[4]*94):
+                self.assertEqual(action(g,0,'start'),3<=size<=18)
+            if 3<=size<=18:
+                self.assertEqual(g['phase'],'play')
+                self.assertTrue(all(p['numbers']==[4] for p in g['players']))
+                self.assertEqual(g['turn'],1)
+
     def test_tied_200_then_winner_and_replay(self):
         g=self.board()
         for p in g['players'][:2]:
