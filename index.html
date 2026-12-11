@@ -8,8 +8,8 @@
   <title>Sju på bordet</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon.svg">
-  <link rel="stylesheet" href="style.css">
-  <script defer src="app.js"></script>
+  <link rel="stylesheet" href="style.css?v=2">
+  <script defer src="app.js?v=2"></script>
 </head>
 <body>
   <div class="shell">
@@ -21,7 +21,7 @@
       <section id="gate">
         <div class="hero">
           <div class="fan" aria-hidden="true"><i>3</i><i>7</i><i>12</i></div>
-          <p class="eyebrow">ETT BORD · TRE SPELARE</p>
+          <p class="eyebrow">ETT BORD · 3–18 SPELARE</p>
           <h1>Vågar du<br>dra ett till?</h1>
           <p>Sju olika kort, eller ett för mycket. Ditt val.</p>
         </div>
@@ -38,7 +38,8 @@
           <div><p class="eyebrow" id="stage">SPELBORD</p><h1 id="round">Spelbordet</h1></div>
           <div class="race">MÅL <b>200</b></div>
         </div>
-        <div id="seats" class="seats"></div>
+        <div id="seats" class="seats" tabindex="0" aria-label="Motspelare"></div>
+        <div id="my-seat"></div>
         <section class="console" id="console">
           <div id="notice"></div>
           <div id="controls"></div>

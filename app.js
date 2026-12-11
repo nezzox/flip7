@@ -19,7 +19,7 @@ function node(tag, name='', value='') {
 function net(on) {
   connected = on;
   $('net').classList.toggle('ok', on);
-  $('net').textContent = on ? 'UPPKOPPLAD' : token && state ? 'ÅTERANSLUTER' : 'TRE PLATSER';
+  $('net').textContent = on ? 'UPPKOPPLAD' : token && state ? 'ÅTERANSLUTER' : 'SPELBORD';
 }
 function error(msg) {
   clearTimeout(errorTimer);
@@ -108,11 +108,16 @@ function render(s) {
   displayKey=key;
   $('stage').textContent=s.phase==='lobby'?'DET PRIVATA BORDET':s.phase==='won'?'SPELET ÄR AVGJORT':s.phase==='result'?'RUNDAN ÄR KLAR':'SPELET ÄR IGÅNG';
   $('round').textContent=s.phase==='lobby'?'Spelbordet':'Runda '+s.round;
-  const indexes=s.players.map((_,i)=>i).filter(i=>i!==s.me).concat(s.me);
+  const indexes=s.players.map((_,i)=>i).filter(i=>i!==s.me);
+  const seats=$('seats');
+  seats.dataset.size=indexes.length>=7?'crowd':indexes.length>=4?'compact':'normal';
   const nextSeatKey=JSON.stringify([s.round,s.turn,s.pending?.actor,s.phase,s.seven,s.me,s.players]);
   if(nextSeatKey!==seatKey){
     seatKey=nextSeatKey;
-    $('seats').replaceChildren(...indexes.map(i=>renderSeat(s.players[i],i,s)));
+    const pos=seats.scrollTop;
+    seats.replaceChildren(...indexes.map(i=>renderSeat(s.players[i],i,s)));
+    seats.scrollTop=pos;
+    $('my-seat').replaceChildren(renderSeat(s.players[s.me],s.me,s));
   }
   const c=$('controls'), notice=$('notice');
   c.replaceChildren();
@@ -123,9 +128,10 @@ function render(s) {
   let title='', sub='';
   function move(label,type,m,target,off=disabled){c.append(button(label,type,()=>sendMove(m,target),off));}
   if(s.phase==='lobby') {
-    title=s.players.length+' av 3 på plats';
-    sub=s.players.length<3?'De andra kommer automatiskt hit när de anger samma spelkod.':'Alla är här. Dags att blanda korten.';
-    if(s.players.length===3) move('Starta spelet','primary','start');
+    const min=s.minPlayers??3,max=s.maxPlayers??18;
+    title=s.players.length+' av '+max+' på plats';
+    sub=s.players.length<min?'Minst '+min+' spelare behövs. Dela spelkoden med de andra.':'Starta när alla som vill spela är här.';
+    if(s.players.length>=min) move('Starta spelet','primary','start');
   } else if(s.phase==='won') {
     title=s.players[s.winner].name+' vinner!';
     sub=s.players[s.winner].score+' poäng totalt.';
@@ -139,7 +145,20 @@ function render(s) {
     if(a.actor===s.me) {
       title=names[a.card]+': välj en spelare';
       sub=a.card==='freeze'?'Spelaren stannar och behåller rundans poäng.':a.card==='three'?'Spelaren måste ta tre kort.':'Ge extrakortet till någon som inte har ett.';
-      for(const i of a.targets) move(i===s.me?'Mig själv':s.players[i].name,'choice','target',i);
+      if(a.targets.length<=3) {
+        for(const i of a.targets) move(i===s.me?'Mig själv':s.players[i].name,'choice','target',i);
+      } else {
+        const select=node('select','target-picker');
+        select.setAttribute('aria-label','Spelare att välja');
+        const placeholder=node('option','','Välj spelare');
+        placeholder.value=''; placeholder.disabled=true; placeholder.selected=true;
+        select.append(placeholder);
+        for(const i of a.targets) {const option=node('option','',i===s.me?'Mig själv':s.players[i].name);option.value=i;select.append(option);}
+        select.disabled=disabled;
+        const apply=button('Spela kort','primary',()=>sendMove('target',Number(select.value)),true);
+        select.addEventListener('change',()=>{apply.disabled=disabled||!select.value;});
+        c.append(select,apply);
+      }
     } else {
       title=s.players[a.actor].name+' väljer spelare';
       sub='Specialkort: '+names[a.card]+'.';
@@ -168,7 +187,7 @@ function gate(message) {
 }
 function schedule(){
   clearTimeout(timer);
-  if(token) timer=setTimeout(poll,document.hidden?4400:Math.min(6500,950+misses*900)+Math.random()*200);
+  if(token) timer=setTimeout(poll,document.hidden?4400:Math.min(6500,(state?.players.length>=9?1350:950)+misses*900)+Math.random()*200);
 }
 async function poll(){
   if(!token || busy) return schedule();
