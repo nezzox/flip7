@@ -1,0 +1,218 @@
+'use strict';
+
+const $ = id => document.getElementById(id);
+const storeKey = 'sju-pa-bordet-session-v1';
+const lastName = 'sju-pa-bordet-namn';
+const apiRoot = location.hostname.endsWith('.github.io') || location.hostname === 'flip7.gryveken.se'
+  ? 'https://85.121.124.60/sju/api/' : new URL('api/', location.href).href;
+const names = {freeze:'Frys', three:'Dra tre', chance:'Andra chansen'};
+const statuses = {ready:'Redo',active:'Med i rundan',banked:'Stannade',frozen:'Fryst',bust:'Sprack'};
+let token = localStorage.getItem(storeKey), state, displayKey, seatKey, lastCards = new Map(), busy=false;
+let connected=false, timer, errorTimer, misses=0;
+
+function node(tag, name='', value='') {
+  const x = document.createElement(tag);
+  x.className = name;
+  x.textContent = value;
+  return x;
+}
+function net(on) {
+  connected = on;
+  $('net').classList.toggle('ok', on);
+  $('net').textContent = on ? 'UPPKOPPLAD' : token && state ? 'ÅTERANSLUTER' : 'TRE PLATSER';
+}
+function error(msg) {
+  clearTimeout(errorTimer);
+  $('error').textContent=msg;
+  $('error').hidden=!msg;
+  if (msg) errorTimer=setTimeout(()=>{$('error').hidden=true;},4200);
+}
+function randomToken() {
+  return Array.from(crypto.getRandomValues(new Uint8Array(32)), x=>x.toString(16).padStart(2,'0')).join('');
+}
+async function request(path, body) {
+  const headers = token ? {Authorization:'Bearer '+token} : {};
+  if (body) headers['Content-Type']='application/json';
+  const ctrl = new AbortController();
+  const t = setTimeout(()=>ctrl.abort(), 6500);
+  try {
+    const r = await fetch(apiRoot+path, {method:body?'POST':'GET',headers,body:body?JSON.stringify(body):undefined,signal:ctrl.signal,cache:'no-store'});
+    const data = await r.json();
+    return {r,data};
+  } finally {clearTimeout(t);}
+}
+
+function button(label, type, cb, disabled=false) {
+  const b=node('button',type,label);
+  b.type='button';
+  b.disabled=disabled;
+  b.addEventListener('click',cb);
+  return b;
+}
+function stat(score, name) {
+  const box=node('div');
+  box.append(node('b','',score),node('small','',name));
+  return box;
+}
+function renderSeat(p,i,s) {
+  const next=s.phase==='play' && (s.pending ? s.pending.actor===i : s.turn===i);
+  const own=i===s.me;
+  const seat=node('article','seat'+(own?' my':'')+(next?' current':''));
+  seat.dataset.seat=i;
+  const top=node('div','seat-top'), info=node('div','seat-id'), who=node('div','who');
+  const label=p.name+(own?' · Du':'');
+  info.append(node('div','avatar',p.name[0].toLocaleUpperCase('sv')),who);
+  let caption=next?'På tur':s.phase==='lobby'?'Redo':statuses[p.status];
+  if (!p.online) caption='Ansluter igen';
+  else if (s.phase==='play' && s.dealer===i) caption+=' · Givare';
+  if (s.seven===i) caption='Sju olika! +15';
+  who.append(node('span','name',label),node('span','state',caption));
+  who.title=label;
+  const score=node('div','score');
+  const done=s.phase==='result'||s.phase==='won';
+  score.append(stat(done?p.earned:p.points,'Runda'),stat(p.score,'Totalt'));
+  const line=node('div','track');
+  const bar=node('i');
+  // Quantize the decorative progress bar without inline styles in CSP.
+  bar.className='p'+Math.min(10,Math.floor(p.score/20));
+  line.append(bar);
+  top.append(info,score);
+  const cards=node('div','cards'), chips=node('div','bonuses');
+  cards.setAttribute('aria-label','Sifferkort');
+  const old=lastCards.get(i), nums=[...p.numbers].sort((a,b)=>a-b);
+  for(const n of nums) {
+    const hue=['lime','violet','peach',''][n%4];
+    const c=node('span','card '+hue+(old&&!old.includes(n)?' last':''),n);
+    cards.append(c);
+  }
+  if(p.duplicate!==null) cards.append(node('span','card bust slot-extra',p.duplicate));
+  for(let n=nums.length+(p.duplicate!==null?1:0);n<7;n++) {
+    const slot=node('span','card empty');
+    slot.setAttribute('aria-hidden','true');
+    cards.append(slot);
+  }
+  for(const mod of p.modifiers) chips.append(node('span','chip',mod));
+  if(p.chance) chips.append(node('span','chip shield','Andra chansen'));
+  lastCards.set(i,nums);
+  seat.append(top,line,cards,chips);
+  return seat;
+}
+function render(s) {
+  if (state && s.rev<state.rev) return;
+  if (!state || s.round!==state.round) lastCards = new Map(s.players.map((_,i)=>[i,[]]));
+  state=s;
+  $('gate').hidden=true;
+  $('table').hidden=false;
+  const key=s.rev+':'+s.me+':'+s.players.map(p=>p.online?'1':'0').join('')+':'+busy+':'+connected;
+  if(key===displayKey) return;
+  displayKey=key;
+  $('stage').textContent=s.phase==='lobby'?'DET PRIVATA BORDET':s.phase==='won'?'SPELET ÄR AVGJORT':s.phase==='result'?'RUNDAN ÄR KLAR':'SPELET ÄR IGÅNG';
+  $('round').textContent=s.phase==='lobby'?'Spelbordet':'Runda '+s.round;
+  const indexes=s.players.map((_,i)=>i).filter(i=>i!==s.me).concat(s.me);
+  const nextSeatKey=JSON.stringify([s.round,s.turn,s.pending?.actor,s.phase,s.seven,s.me,s.players]);
+  if(nextSeatKey!==seatKey){
+    seatKey=nextSeatKey;
+    $('seats').replaceChildren(...indexes.map(i=>renderSeat(s.players[i],i,s)));
+  }
+  const c=$('controls'), notice=$('notice');
+  c.replaceChildren();
+  $('console').classList.toggle('special',!!s.pending||s.phase==='won');
+  $('leave').hidden=!['lobby','won'].includes(s.phase);
+  $('leave').disabled=busy||!connected;
+  const p=s.players[s.me], disabled=busy||!connected;
+  let title='', sub='';
+  function move(label,type,m,target,off=disabled){c.append(button(label,type,()=>sendMove(m,target),off));}
+  if(s.phase==='lobby') {
+    title=s.players.length+' av 3 på plats';
+    sub=s.players.length<3?'De andra kommer automatiskt hit när de anger samma spelkod.':'Alla är här. Dags att blanda korten.';
+    if(s.players.length===3) move('Starta spelet','primary','start');
+  } else if(s.phase==='won') {
+    title=s.players[s.winner].name+' vinner!';
+    sub=s.players[s.winner].score+' poäng totalt.';
+    move('Spela igen','primary','new');
+  } else if(s.phase==='result') {
+    title=s.seven===null?'Rundan är slut':s.players[s.seven].name+' fick sju olika!';
+    sub='Du fick '+p.earned+' poäng den här rundan.';
+    move('Nästa runda','primary','next');
+  } else if(s.pending) {
+    const a=s.pending;
+    if(a.actor===s.me) {
+      title=names[a.card]+': välj en spelare';
+      sub=a.card==='freeze'?'Spelaren stannar och behåller rundans poäng.':a.card==='three'?'Spelaren måste ta tre kort.':'Ge extrakortet till någon som inte har ett.';
+      for(const i of a.targets) move(i===s.me?'Mig själv':s.players[i].name,'choice','target',i);
+    } else {
+      title=s.players[a.actor].name+' väljer spelare';
+      sub='Specialkort: '+names[a.card]+'.';
+    }
+  } else if(s.turn===s.me) {
+    title='Din tur';
+    sub=p.bank?'Du har '+p.points+' poäng på bordet.':'Du behöver ett kort framför dig för att kunna stanna.';
+    move('Dra ett kort','primary','draw');
+    move('Stanna','secondary','bank',undefined,disabled||!p.bank);
+  } else {
+    title=s.players[s.turn].name+' spelar';
+    sub=p.status==='bust'?'Du sprack den här rundan.':p.status==='frozen'||p.status==='banked'?'Dina poäng är säkrade.':'Det blir din tur snart.';
+  }
+  if(!connected) sub='Ansluter igen. Din plats och spelet sparas.';
+  notice.replaceChildren(node('h2','',title),node('p','',sub));
+  $('log').replaceChildren(...[...s.log].reverse().map(t=>node('li','',t)));
+}
+function gate(message) {
+  clearTimeout(timer);
+  token=null;
+  localStorage.removeItem(storeKey);
+  state=null; displayKey=null; seatKey=null; lastCards.clear();
+  $('table').hidden=true; $('gate').hidden=false;
+  net(false);
+  if(message) error(message);
+}
+function schedule(){
+  clearTimeout(timer);
+  if(token) timer=setTimeout(poll,document.hidden?4400:Math.min(6500,950+misses*900)+Math.random()*200);
+}
+async function poll(){
+  if(!token || busy) return schedule();
+  try {
+    const {r,data}=await request('state');
+    if(r.status===401) return gate(data.error);
+    if(!r.ok) throw Error();
+    misses=0;net(true);render(data);
+  } catch {
+    misses++; if(misses>=2){net(false);if(state)render(state);}
+  }
+  schedule();
+}
+async function sendMove(move,target) {
+  if(busy||!state||!connected) return;
+  busy=true;
+  render(state);
+  try {
+    const {r,data}=await request('move',{move,target,rev:state.rev});
+    if(r.status===401 || data.left) return gate(data.error);
+    if(data.error) error(data.error);
+    if(data.players) render(data);
+  } catch {error('Tappade kontakten. Spelet synkas när nätet är tillbaka.');net(false);}
+  finally {busy=false;if(state)render(state);schedule();}
+}
+$('join').addEventListener('submit',async e=>{
+  e.preventDefault();
+  if(busy)return;
+  token ||= randomToken();
+  localStorage.setItem(storeKey,token);
+  const b=$('join').querySelector('button');
+  busy=true;b.disabled=true;
+  try {
+    const {r,data}=await request('join',{name:$('name').value,code:$('code').value});
+    if(!r.ok) return error(data.error);
+    localStorage.setItem(lastName,$('name').value);
+    $('code').value='';
+    net(true);error('');render(data);schedule();
+  } catch {error('Ingen kontakt med spelbordet. Försök igen.');}
+  finally {busy=false;b.disabled=false;if(state)render(state);}
+});
+$('leave').addEventListener('click',()=>sendMove('leave'));
+$('name').value=localStorage.getItem(lastName)||'';
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){clearTimeout(timer);poll();}});
+window.addEventListener('online',()=>{clearTimeout(timer);poll();});
+window.addEventListener('offline',()=>{net(false);if(state)render(state);});
+if(token)poll();else net(false);
