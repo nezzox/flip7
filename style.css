@@ -127,3 +127,31 @@ ol{margin:0;padding:0 0 8px 19px}li{padding-block:3px}
 .seats[data-size=crowd] .state{margin-top:1px}
 .seats[data-size=crowd] .cards{margin-top:2px}
 .seats[data-size=crowd] .card{height:clamp(19px,calc(11cqh - 34px),23px)}
+
+#final{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px}
+.final-head{display:flex;gap:12px;align-items:center;flex:none;border:1px solid #78885d;background:linear-gradient(120deg,#293f33,#263040);border-radius:13px;padding:12px}
+.win-icon{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:10px;background:var(--lime);color:#2f3d23;font-size:23px}
+.final-head>div:last-child{min-width:0}
+.final-head h2{margin:2px 0 0;font-size:clamp(20px,7vw,32px);line-height:1.04;letter-spacing:-.045em;overflow-wrap:anywhere}
+.final-head .eyebrow{color:var(--lime)}
+.rank-head{padding:5px 9px 0;display:flex;justify-content:space-between;font-size:9px;font-weight:840;letter-spacing:.1em;color:var(--muted)}
+#standings{min-height:0;overflow:auto;overscroll-behavior:contain;display:grid;align-content:start;gap:4px;padding:0 2px 1px 0;margin:0;scrollbar-width:thin;scrollbar-color:#55627b transparent;list-style:none}
+.rank-row{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:9px;min-height:37px;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.rank-number{display:grid;place-items:center;height:23px;border-radius:5px;background:#313d56;color:var(--ink);font-weight:850;font-size:13px}
+.rank-winner{border-color:#78885d}.rank-winner .rank-number{background:var(--lime);color:#25301c}
+.rank-me .rank-name{color:var(--lime)}
+.rank-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:750}
+.rank-score{font-variant-numeric:tabular-nums;font-weight:850;text-align:right}
+.show-final .console{margin-top:auto}
+.show-final #controls{margin-top:0}
+
+.roundbar{position:relative}
+.reset-game{position:absolute;left:50%;bottom:0;transform:translateX(-50%);border:none;background:none;color:var(--muted);font-size:12px;font-weight:750;min-height:44px;padding:0 10px;text-decoration:underline;text-underline-offset:3px}
+.reset-game:active:not(:disabled){transform:translate(-50%,2px)}
+.reset-game:hover{color:var(--ink)}
+#reset-dialog{width:min(390px,calc(100% - 32px));border:1px solid #6b7896;border-radius:14px;background:var(--panel);color:var(--ink);padding:16px;box-shadow:0 12px 40px #000a}
+#reset-dialog::backdrop{background:#0b0f1bbd}
+#reset-dialog h2{margin:0;font-size:21px;letter-spacing:-.02em}
+#reset-dialog p{color:var(--muted);font-size:14px;line-height:1.45}
+#reset-dialog form{display:flex;gap:8px}
+#reset-dialog form button{flex:1}

@@ -8,8 +8,8 @@
   <title>Sju på bordet</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon.svg">
-  <link rel="stylesheet" href="style.css?v=2">
-  <script defer src="app.js?v=2"></script>
+  <link rel="stylesheet" href="style.css?v=3">
+  <script defer src="app.js?v=3"></script>
 </head>
 <body>
   <div class="shell">
@@ -36,19 +36,36 @@
       <section id="table" hidden>
         <div class="roundbar">
           <div><p class="eyebrow" id="stage">SPELBORD</p><h1 id="round">Spelbordet</h1></div>
+          <button class="reset-game" id="reset" type="button" hidden>Börja om</button>
           <div class="race">MÅL <b>200</b></div>
         </div>
+        <section id="final" hidden aria-labelledby="winner">
+          <div class="final-head">
+            <div class="win-icon" aria-hidden="true">✦</div>
+            <div><p class="eyebrow">VINNARE</p><h2 id="winner" tabindex="-1"></h2></div>
+          </div>
+          <div class="rank-head"><span>PLACERING</span><span>TOTALPOÄNG</span></div>
+          <ol id="standings" tabindex="0" aria-label="Slutställning"></ol>
+        </section>
         <div id="seats" class="seats" tabindex="0" aria-label="Motspelare"></div>
         <div id="my-seat"></div>
         <section class="console" id="console">
           <div id="notice"></div>
           <div id="controls"></div>
         </section>
-        <details class="history"><summary>Spelhändelser <span>⌄</span></summary><ol id="log"></ol></details>
+        <details class="history" id="history"><summary>Spelhändelser <span>⌄</span></summary><ol id="log"></ol></details>
         <button id="leave" class="text-btn" type="button" hidden>Lämna bordet</button>
       </section>
       <div id="error" class="error" role="status" hidden></div>
     </main>
+    <dialog id="reset-dialog" aria-labelledby="reset-title">
+      <h2 id="reset-title">Avbryta matchen?</h2>
+      <p>Rundan och alla poäng nollställs för alla. Ni kommer tillbaka till lobbyn, där spelare kan lämna eller gå med.</p>
+      <form method="dialog">
+        <button class="secondary" value="cancel" autofocus>Fortsätt spela</button>
+        <button class="primary" value="reset">Till lobbyn</button>
+      </form>
+    </dialog>
   </div>
 </body>
 </html>
